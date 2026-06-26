@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Solar System Explorer — CSE1220 Final Project</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#020408;
+  --surface:#080d14;
+  --card:#0d1520;
+  --border:#1a2540;
+  --text:#e2eaf6;
+  --muted:#5a7098;
+  --accent:#4a9eff;
+  --accent2:#ff6b35;
+  --fh:'Space Grotesk',sans-serif;
+  --fm:'Space Mono',monospace;
+  --r:10px;
+  --tr:0.2s ease;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);overflow-x:hidden;line-height:1.65;font-size:17px}
+
+/* ── STAR FIELD ── */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:56px;background:rgba(2,4,8,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.brand{font-family:var(--fm);font-weight:700;font-size:1rem;color:var(--accent);letter-spacing:-.02em}
+.nav-links{display:flex;gap:1.4rem;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:500;transition:color var(--tr)}
+.nav-links a:hover{color:var(--text)}
+
+/* ── HERO ── */
+#hero{min-height:88vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;position:relative;z-index:1}
+.eyebrow{font-family:var(--fm);font-size:.8rem;color:var(--accent);letter-spacing:.2em;text-transform:uppercase;margin-bottom:1rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:700;letter-spacing:-.05em;line-height:1.05;margin-bottom:1.2rem}
+h1 em{color:var(--accent);font-style:normal}
+.hero-sub{color:var(--muted);font-size:1rem;max-width:520px;margin-bottom:2rem}
+.btn{display:inline-block;padding:.7rem 1.5rem;border-radius:var(--r);font-family:var(--fh);font-weight:700;font-size:.88rem;cursor:pointer;text-decoration:none;transition:all var(--tr);border:none}
+.btn-p{background:var(--accent);color:#fff}
+.btn-p:hover{background:#6db3ff;transform:translateY(-2px)}
+.btn-o{background:transparent;color:var(--text);border:1.5px solid var(--border)}
+.btn-o:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.btn-row{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+
+/* ── SECTION ── */
+section{max-width:1100px;margin:0 auto;padding:4.5rem 1.5rem;position:relative;z-index:1}
+.sec-label{font-family:var(--fm);font-size:.8rem;color:var(--accent);letter-spacing:.22em;text-transform:uppercase;margin-bottom:.5rem}
+h2{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;letter-spacing:-.04em;margin-bottom:1.8rem}
+hr{border:none;border-top:1px solid var(--border);margin:0}
+
+/* ── SOLAR SYSTEM CANVAS ── */
+#orrery-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;position:relative;margin-bottom:1.5rem}
+#orrery{display:block;width:100%;cursor:pointer}
+.orrery-controls{display:flex;align-items:center;gap:1rem;padding:.8rem 1.2rem;background:var(--card);border-top:1px solid var(--border);flex-wrap:wrap}
+.oc-label{font-family:var(--fm);font-size:.82rem;color:var(--muted);white-space:nowrap}
+.oc-label span{color:var(--accent);font-weight:700}
+input[type=range]{accent-color:var(--accent);height:4px;border-radius:2px;cursor:pointer}
+.speed-btns{display:flex;gap:.4rem}
+.spd{padding:.35rem .85rem;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:var(--fm);font-size:.82rem;cursor:pointer;transition:all var(--tr)}
+.spd.active,.spd:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ── PLANET CARDS ── */
+.planet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-top:1.5rem}
+.planet-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:1.2rem;cursor:pointer;transition:all var(--tr);position:relative;overflow:hidden}
+.planet-card:hover,.planet-card.sel{border-color:var(--accent);transform:translateY(-2px)}
+.planet-card.sel{background:#071424}
+.pc-icon{width:44px;height:44px;border-radius:50%;margin-bottom:.8rem;flex-shrink:0}
+.pc-name{font-weight:700;font-size:1rem;margin-bottom:.2rem}
+.pc-type{font-family:var(--fm);font-size:.78rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem}
+.pc-stat{display:flex;justify-content:space-between;font-size:.86rem;color:var(--muted);padding:.2rem 0;border-bottom:1px solid var(--border)}
+.pc-stat:last-child{border:none}
+.pc-stat span:last-child{color:var(--text);font-weight:500}
+
+/* ── PLANET DETAIL PANEL ── */
+#detail-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:0;overflow:hidden;margin-top:1.5rem;display:none}
+.dp-header{padding:1.5rem;display:flex;align-items:center;gap:1.2rem;border-bottom:1px solid var(--border)}
+.dp-circle{width:72px;height:72px;border-radius:50%;flex-shrink:0}
+.dp-title{font-size:1.6rem;font-weight:700;letter-spacing:-.04em}
+.dp-sub{color:var(--muted);font-size:.85rem;margin-top:.2rem}
+.dp-body{padding:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem}
+.dp-metric{background:var(--surface);border-radius:8px;padding:.9rem 1rem}
+.dp-metric-label{font-family:var(--fm);font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.35rem}
+.dp-metric-val{font-size:1.3rem;font-weight:700;color:var(--accent);letter-spacing:-.01em}
+.dp-metric-unit{font-size:.78rem;color:var(--muted);margin-top:.25rem;font-family:var(--fm);line-height:1.4}
+.dp-desc{padding:0 1.5rem 1.5rem;color:var(--muted);font-size:.96rem;line-height:1.7}
+
+/* ── SCALE VISUALIZER ── */
+#scale-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:1.5rem}
+#scale-canvas{display:block;width:100%}
+.sv-note{padding:.7rem 1.2rem;font-family:var(--fm);font-size:.82rem;color:var(--muted);background:var(--card);border-top:1px solid var(--border)}
+
+/* ── QUIZ SECTION ── */
+#quiz-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.8rem;max-width:600px}
+.quiz-q{font-size:1rem;font-weight:600;margin-bottom:1rem;line-height:1.5}
+.quiz-opts{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1rem}
+.qo{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:.7rem 1rem;font-size:.88rem;cursor:pointer;color:var(--text);font-family:var(--fh);text-align:left;transition:all var(--tr)}
+.qo:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.qo.ok{border-color:#4caf7d;color:#4caf7d;background:rgba(76,175,125,.08)}
+.qo.no{border-color:#ff6b35;color:#ff6b35;background:rgba(255,107,53,.08)}
+.quiz-fb{font-size:.92rem;color:var(--muted);min-height:1.2rem}
+.quiz-prog{font-family:var(--fm);font-size:.82rem;color:var(--muted);margin-bottom:.8rem}
+#quiz-score{font-size:1.1rem;font-weight:700;color:var(--accent);margin-top:.5rem;min-height:1.2rem}
+
+/* ── UNIT CONVERTER ── */
+.converter-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem}
+@media(max-width:600px){.converter-grid{grid-template-columns:1fr}}
+.conv-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.2rem}
+.conv-card h3{font-size:.9rem;font-weight:700;margin-bottom:.8rem;color:var(--text)}
+.conv-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.6rem .9rem;font-family:var(--fh);font-size:.9rem;color:var(--text);outline:none;margin:.4rem 0 .8rem;transition:border-color var(--tr)}
+.conv-input:focus{border-color:var(--accent)}
+select.conv-input{cursor:pointer}
+select.conv-input option{background:var(--card);color:var(--text)}
+.conv-result{font-family:var(--fm);font-size:.8rem;color:var(--muted);line-height:2}
+.conv-result strong{color:var(--accent)}
+
+/* ── MISSION CONTROL ── */
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}
+.mc-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.4rem}
+.mc-card h3{font-size:1.05rem;margin-bottom:.5rem;font-weight:700}
+.mc-desc{color:var(--muted);font-size:.85rem;line-height:1.5}
+.moon-list{list-style:none;counter-reset:moon-rank;margin-top:.6rem;display:flex;flex-direction:column;gap:.4rem}
+.moon-list li{counter-increment:moon-rank;display:flex;align-items:center;gap:.7rem;background:var(--surface);border-radius:8px;padding:.55rem .8rem;font-size:.88rem}
+.moon-list li::before{content:counter(moon-rank);font-family:var(--fm);color:var(--accent);font-weight:700;width:1.4em;flex-shrink:0;text-align:center}
+.moon-list .ml-name{flex:1;font-weight:600}
+.moon-list .ml-count{font-family:var(--fm);color:var(--muted);font-size:.82rem}
+.fact-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:.9rem;line-height:1.6;min-height:5.5em;color:var(--text)}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);text-align:center;padding:1.8rem;color:var(--muted);font-family:var(--fm);font-size:.82rem;position:relative;z-index:1}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<nav>
+  <span class="brand">&#x2736; Space Explorer</span>
+  <ul class="nav-links">
+    <li><a href="#orrery-sec">Orrery</a></li>
+    <li><a href="#planets-sec">Planets</a></li>
+    <li><a href="#scale-sec">Scale</a></li>
+    <li><a href="#convert-sec">Converter</a></li>
+    <li><a href="#mission-sec">Mission Control</a></li>
+    <li><a href="#quiz-sec">Quiz</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <p class="eyebrow">CSE1210 &amp; CSE1220 · Final Project · AMA 2026</p>
+  <h1>Explore Our<br/><em>Solar System</em></h1>
+  <p class="hero-sub">Real astronomical data. Interactive orbits. Scale comparisons. A live space quiz. All built with HTML, CSS &amp; JavaScript.</p>
+  <div class="btn-row">
+    <a href="#orrery-sec" class="btn btn-p">Launch Orrery</a>
+    <a href="#planets-sec" class="btn btn-o">Planet Data</a>
+  </div>
+</section>
+
+<hr/>
+
+<!-- ORRERY -->
+<section id="orrery-sec">
+  <p class="sec-label">Interactive Simulation</p>
+  <h2>Live Solar System Orrery</h2>
+  <p style="color:var(--muted);max-width:580px;margin-bottom:1.5rem;font-size:.92rem;">Orbital periods are <strong>proportionally accurate</strong> — Mercury completes ~4 orbits for every 1 Earth year. Click a planet to focus it, scroll/pinch over the simulation to zoom, and use "Show All" to reset the view so every orbit — including Neptune's — fits on screen.</p>
+  <div id="orrery-wrap">
+    <canvas id="orrery"></canvas>
+    <div class="orrery-controls">
+      <span class="oc-label">Speed: <span id="spd-label">1×</span></span>
+      <div class="speed-btns">
+        <button class="spd active" onclick="setSpeed(1)">1×</button>
+        <button class="spd" onclick="setSpeed(5)">5×</button>
+        <button class="spd" onclick="setSpeed(20)">20×</button>
+        <button class="spd" onclick="setSpeed(100)">100×</button>
+      </div>
+      <button class="btn btn-o" style="padding:.3rem .9rem;font-size:.78rem;" onclick="togglePause()" id="pause-btn">⏸ Pause</button>
+      <button class="btn btn-o" style="padding:.3rem .9rem;font-size:.78rem;" onclick="toggleTrails()" id="trail-btn">☄ Trails: Off</button>
+      <button class="btn btn-o" style="padding:.3rem .9rem;font-size:.78rem;" onclick="resetFocus()">⤢ Show All</button>
+      <span class="oc-label" id="year-label">Year: <span id="year-counter">0.00</span></span>
+    </div>
+  </div>
+</section>
+
+<hr/>
+
+<!-- PLANET CARDS -->
+<section id="planets-sec">
+  <p class="sec-label">Real Astronomical Data</p>
+  <h2>The Eight Planets</h2>
+  <p style="color:var(--muted);font-size:.92rem;margin-bottom:.5rem;">Click any card to see detailed stats.</p>
+  <div class="planet-grid" id="planet-grid"></div>
+  <div id="detail-panel"></div>
+</section>
+
+<hr/>
+
+<!-- SIZE SCALE -->
+<section id="scale-sec">
+  <p class="sec-label">True Proportions</p>
+  <h2>Planet Size Comparison</h2>
+  <p style="color:var(--muted);font-size:.92rem;margin-bottom:.5rem;">All circles drawn to scale relative to each other. Jupiter is 11× Earth's diameter.</p>
+  <div id="scale-wrap">
+    <canvas id="scale-canvas" height="200"></canvas>
+    <div class="sv-note">Diameters are to scale. Distances from Sun are <em>not</em> to scale (they'd require 50+ metres of screen).</div>
+  </div>
+</section>
+
+<hr/>
+
+<!-- CONVERTER -->
+<section id="convert-sec">
+  <p class="sec-label">Space Math</p>
+  <h2>Astronomical Unit Converter</h2>
+  <p style="color:var(--muted);font-size:.92rem;margin-bottom:.5rem;">Convert between real space measurements instantly.</p>
+  <div class="converter-grid">
+    <div class="conv-card">
+      <h3 style="margin-bottom:.5rem">&#127765; Light-years ↔ km</h3>
+      <input class="conv-input" type="number" id="ly-in" placeholder="Light-years" oninput="convLY()"/>
+      <div class="conv-result" id="ly-out">Enter light-years above</div>
+    </div>
+    <div class="conv-card">
+      <h3 style="margin-bottom:.5rem">&#128640; AU ↔ km</h3>
+      <input class="conv-input" type="number" id="au-in" placeholder="Astronomical Units (AU)" oninput="convAU()"/>
+      <div class="conv-result" id="au-out">Enter AU above</div>
+    </div>
+    <div class="conv-card">
+      <h3 style="margin-bottom:.5rem">&#128336; Earth days ↔ years</h3>
+      <input class="conv-input" type="number" id="day-in" placeholder="Earth days" oninput="convDays()"/>
+      <div class="conv-result" id="day-out">Enter days above</div>
+    </div>
+    <div class="conv-card">
+      <h3 style="margin-bottom:.5rem">&#9889; km/s ↔ mph</h3>
+      <input class="conv-input" type="number" id="kms-in" placeholder="km per second" oninput="convKMS()"/>
+      <div class="conv-result" id="kms-out">Enter km/s above</div>
+    </div>
+  </div>
+</section>
+
+<hr/>
+
+<!-- MISSION CONTROL -->
+<section id="mission-sec">
+  <p class="sec-label">Live Tools</p>
+  <h2>Mission Control</h2>
+  <p style="color:var(--muted);font-size:.92rem;margin-bottom:1.5rem;">Three more interactive tools — sort planets by moon count, calculate a real spacecraft travel time, and pull a random space fact.</p>
+
+  <div class="mc-grid">
+    <div class="mc-card">
+      <h3>🌙 Moon Leaderboard</h3>
+      <p class="mc-desc">Planets ranked by number of moons. Click a button to re-sort.</p>
+      <div class="btn-row" style="justify-content:flex-start;margin:.8rem 0 1rem;">
+        <button class="spd active" id="sort-desc" onclick="renderMoons('desc')">Most → Least</button>
+        <button class="spd" id="sort-asc" onclick="renderMoons('asc')">Least → Most</button>
+        <button class="spd" id="sort-name" onclick="renderMoons('name')">A → Z</button>
+      </div>
+      <ol id="moon-list" class="moon-list"></ol>
+    </div>
+
+    <div class="mc-card">
+      <h3>🚀 Travel Time Calculator</h3>
+      <p class="mc-desc">Pick a planet and a real spacecraft speed to estimate travel time from Earth.</p>
+      <select id="travel-planet" class="conv-input" style="margin-top:.6rem;"></select>
+      <select id="travel-speed" class="conv-input">
+        <option value="17">Voyager 1 — 17 km/s</option>
+        <option value="16.3">New Horizons — 16.3 km/s</option>
+        <option value="192">Parker Solar Probe (max) — 192 km/s</option>
+        <option value="11">Typical chemical rocket — 11 km/s</option>
+      </select>
+      <div class="conv-result" id="travel-out" style="margin-top:.6rem;">Pick a planet to calculate.</div>
+    </div>
+
+    <div class="mc-card">
+      <h3>✨ Random Space Fact</h3>
+      <p class="mc-desc">A fresh fact pulled from an array of real astronomy facts.</p>
+      <div id="fact-box" class="fact-box">Click the button for a fact!</div>
+      <button class="btn btn-p" style="margin-top:1rem;" onclick="newFact()">Give Me a Fact</button>
+    </div>
+  </div>
+</section>
+
+<hr/>
+
+<!-- QUIZ -->
+<section id="quiz-sec">
+  <p class="sec-label">Test Your Knowledge</p>
+  <h2>Space Quiz</h2>
+  <div id="quiz-wrap">
+    <div class="quiz-prog" id="quiz-prog">Question 1 of 10</div>
+    <div class="quiz-q" id="quiz-q">Loading…</div>
+    <div class="quiz-opts" id="quiz-opts"></div>
+    <div class="quiz-fb" id="quiz-fb"></div>
+    <div id="quiz-score"></div>
+    <button class="btn btn-o" style="margin-top:1rem;padding:.45rem 1.1rem;font-size:.83rem;display:none" id="quiz-next" onclick="nextQ()">Next →</button>
+  </div>
+</section>
+
+<hr/>
+<footer>&lt;/&gt; Built with HTML, CSS &amp; JavaScript — CSE1210 &amp; CSE1220 Final Project &nbsp;·&nbsp; Al Mustafa Academy 2026 &nbsp;·&nbsp; All data from NASA Fact Sheets</footer>
+
+<script>
+/* ════════════════════════════════════════
+   STAR FIELD
+════════════════════════════════════════ */
+(function(){
+  const c=document.getElementById('stars');
+  const ctx=c.getContext('2d');
+  function resize(){c.width=innerWidth;c.height=innerHeight;drawStars()}
+  function drawStars(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(let i=0;i<320;i++){
+      const x=Math.random()*c.width;
+      const y=Math.random()*c.height;
+      const r=Math.random()*1.2;
+      const a=Math.random()*.8+.2;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(200,220,255,${a})`;ctx.fill();
+    }
+  }
+  resize();window.addEventListener('resize',resize);
+})();
+
+/* ════════════════════════════════════════
+   PLANET DATA  (real NASA values)
+════════════════════════════════════════ */
+const PLANETS=[
+  {name:'Mercury',type:'Terrestrial',color:'#b5b5b5',glow:'#c8c8c8',
+   orbitR:72,orbitPeriod:0.241,size:3.5,
+   distAU:0.39,diamKm:4879,massBg:0.33,moons:0,
+   gravMSq:3.7,tempC:-173,orbSpeed:47.4,
+   desc:'The smallest planet and closest to the Sun. Its surface is heavily cratered, similar to our Moon. With no atmosphere to retain heat, temperatures swing from 430°C during the day to -180°C at night.'},
+  {name:'Venus',type:'Terrestrial',color:'#e8c87a',glow:'#f0d890',
+   orbitR:102,orbitPeriod:0.615,size:5.5,
+   distAU:0.72,diamKm:12104,massBg:4.87,moons:0,
+   gravMSq:8.87,tempC:464,orbSpeed:35.0,
+   desc:'The hottest planet despite not being the closest to the Sun. A thick CO₂ atmosphere creates a runaway greenhouse effect. Atmospheric pressure is 92× that of Earth. Venus rotates backwards compared to most planets.'},
+  {name:'Earth',type:'Terrestrial',color:'#4a9eff',glow:'#6ab4ff',
+   orbitR:140,orbitPeriod:1.0,size:5.8,
+   distAU:1.00,diamKm:12756,massBg:5.97,moons:1,
+   gravMSq:9.8,tempC:15,orbSpeed:29.8,
+   desc:'Our home — the only known planet with life. About 71% of its surface is covered by water. Earth has one natural satellite (the Moon) and an atmosphere that protects life from harmful solar radiation.'},
+  {name:'Mars',type:'Terrestrial',color:'#d4613a',glow:'#e8785a',
+   orbitR:184,orbitPeriod:1.881,size:4.2,
+   distAU:1.52,diamKm:6792,massBg:0.642,moons:2,
+   gravMSq:3.72,tempC:-65,orbSpeed:24.1,
+   desc:'The "Red Planet" — its colour comes from iron oxide (rust) on the surface. Home to Olympus Mons, the tallest volcano in the Solar System at 22 km high. NASA rovers are currently exploring its surface.'},
+  {name:'Jupiter',type:'Gas Giant',color:'#c8a06a',glow:'#d4b080',
+   orbitR:250,orbitPeriod:11.86,size:18,
+   distAU:5.20,diamKm:142984,massBg:1898,moons:95,
+   gravMSq:23.1,tempC:-110,orbSpeed:13.1,
+   desc:'The largest planet — 1,300 Earths could fit inside it. The Great Red Spot is a storm that has raged for over 350 years. Jupiter\'s strong gravity protects Earth by deflecting many asteroids and comets.'},
+  {name:'Saturn',type:'Gas Giant',color:'#e8d49a',glow:'#f0e0b0',
+   orbitR:324,orbitPeriod:29.46,size:15,
+   distAU:9.58,diamKm:120536,massBg:568,moons:146,
+   gravMSq:9.0,tempC:-140,orbSpeed:9.7,
+   desc:'Famous for its spectacular ring system made of ice and rock. Saturn is so light it would float on water (density 0.69 g/cm³). Its moon Titan has a thick nitrogen atmosphere and lakes of liquid methane.'},
+  {name:'Uranus',type:'Ice Giant',color:'#80d4e8',glow:'#a0e4f0',
+   orbitR:388,orbitPeriod:84.01,size:10,
+   distAU:19.2,diamKm:51118,massBg:86.8,moons:28,
+   gravMSq:8.69,tempC:-195,orbSpeed:6.8,
+   desc:'An ice giant that rotates on its side — its axial tilt is 97.8°, meaning it effectively rolls around the Sun. Its blue-green colour comes from methane in the atmosphere absorbing red light.'},
+  {name:'Neptune',type:'Ice Giant',color:'#3a6ad4',glow:'#5080e0',
+   orbitR:440,orbitPeriod:164.8,size:9.5,
+   distAU:30.05,diamKm:49528,massBg:102,moons:16,
+   gravMSq:11.0,tempC:-200,orbSpeed:5.4,
+   desc:'The windiest planet — winds reach 2,100 km/h. Neptune takes 165 Earth years to orbit the Sun. Its largest moon Triton orbits in the opposite direction to Neptune\'s rotation, suggesting it was a captured Kuiper Belt object.'},
+];
+
+/* ════════════════════════════════════════
+   ORRERY  (canvas animation)
+════════════════════════════════════════ */
+const oc=document.getElementById('orrery');
+const octx=oc.getContext('2d');
+let paused=false,speed=1,angle=[],elapsed=0,focusPlanet=-1,zoom=1,showTrails=false;
+let trailPts=PLANETS.map(()=>[]);
+PLANETS.forEach(()=>angle.push(Math.random()*Math.PI*2));
+let lastT=null;
+
+function resizeOrrery(){
+  const w=oc.parentElement.clientWidth;
+  // Square canvas (capped) so the widest orbit ring always fits fully —
+  // a short rectangle was cutting off the top/bottom of the outer planets' orbits.
+  const h=Math.min(w,720);
+  oc.width=w; oc.height=h;
+}
+resizeOrrery();window.addEventListener('resize',resizeOrrery);
+
+function drawOrrery(ts){
+  if(!paused){
+    const dt=lastT?Math.min((ts-lastT)/1000,0.05):0;
+    lastT=ts;
+    const earthRate=(2*Math.PI)/365.25;
+    elapsed+=dt*speed;
+    PLANETS.forEach((p,i)=>{angle[i]+=earthRate*dt*speed/p.orbitPeriod;});
+    document.getElementById('year-counter').textContent=(elapsed/365.25).toFixed(2);
+  }else{lastT=null;}
+
+  const W=oc.width,H=oc.height;
+  const cx=W/2,cy=H/2;
+  octx.clearRect(0,0,W,H);
+
+  const scale=Math.min(W,H)/(440*2+70)*zoom;
+
+  // Sun glow
+  const sg=octx.createRadialGradient(cx,cy,0,cx,cy,28*scale);
+  sg.addColorStop(0,'rgba(255,220,80,1)');
+  sg.addColorStop(.5,'rgba(255,160,20,.6)');
+  sg.addColorStop(1,'rgba(255,100,0,0)');
+  octx.beginPath();octx.arc(cx,cy,28*scale,0,Math.PI*2);octx.fillStyle=sg;octx.fill();
+  // Sun core
+  octx.beginPath();octx.arc(cx,cy,11*scale,0,Math.PI*2);
+  octx.fillStyle='#ffe050';octx.fill();
+
+  PLANETS.forEach((p,i)=>{
+    const r=p.orbitR*scale;
+    // orbit ring
+    octx.beginPath();octx.arc(cx,cy,r,0,Math.PI*2);
+    octx.strokeStyle=focusPlanet===i?'rgba(74,158,255,.35)':'rgba(255,255,255,.07)';
+    octx.lineWidth=focusPlanet===i?1.2:.6;octx.stroke();
+
+    const px=cx+Math.cos(angle[i])*r;
+    const py=cy+Math.sin(angle[i])*r;
+
+    // motion trail — short fading tail behind the planet
+    if(showTrails){
+      trailPts[i].push({x:px,y:py});
+      if(trailPts[i].length>40) trailPts[i].shift();
+      trailPts[i].forEach((pt,ti)=>{
+        const a=(ti/trailPts[i].length)*0.5;
+        octx.beginPath();octx.arc(pt.x,pt.y,Math.max(1,p.size*scale*.18),0,Math.PI*2);
+        octx.fillStyle=p.glow+Math.round(a*255).toString(16).padStart(2,'0');
+        octx.fill();
+      });
+    }
+
+    // planet glow
+    const ps=p.size*scale*.55;
+    const grd=octx.createRadialGradient(px,py,0,px,py,ps*2.4);
+    grd.addColorStop(0,p.glow+'cc');grd.addColorStop(1,p.glow+'00');
+    octx.beginPath();octx.arc(px,py,ps*2.4,0,Math.PI*2);
+    octx.fillStyle=grd;octx.fill();
+
+    // planet
+    octx.beginPath();octx.arc(px,py,ps,0,Math.PI*2);
+    octx.fillStyle=p.color;octx.fill();
+
+    // Saturn rings
+    if(p.name==='Saturn'){
+      octx.save();octx.translate(px,py);octx.scale(1,.28);
+      octx.beginPath();octx.arc(0,0,ps*2.1,0,Math.PI*2);
+      octx.strokeStyle='rgba(232,212,154,.6)';octx.lineWidth=ps*.7;octx.stroke();
+      octx.restore();
+    }
+
+    // label (only if not too crowded)
+    if(scale>0.55||['Earth','Jupiter','Saturn'].includes(p.name)){
+      octx.fillStyle=focusPlanet===i?p.glow:'rgba(200,220,255,.6)';
+      octx.font=`${Math.max(12,13*scale)}px 'Space Grotesk',sans-serif`;
+      octx.textAlign='center';
+      octx.fillText(p.name,px,py-ps*1.8-4*scale);
+    }
+  });
+
+  requestAnimationFrame(drawOrrery);
+}
+requestAnimationFrame(drawOrrery);
+
+oc.addEventListener('click',(e)=>{
+  const rect=oc.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(oc.width/rect.width);
+  const my=(e.clientY-rect.top)*(oc.height/rect.height);
+  const W=oc.width,H=oc.height,cx=W/2,cy=H/2;
+  const scale=Math.min(W,H)/(440*2+70)*zoom;
+  let hit=false;
+  PLANETS.forEach((p,i)=>{
+    const r=p.orbitR*scale;
+    const px=cx+Math.cos(angle[i])*r;
+    const py=cy+Math.sin(angle[i])*r;
+    if(Math.hypot(mx-px,my-py)<p.size*scale*1.8){
+      hit=true;
+      focusPlanet=focusPlanet===i?-1:i;
+      if(focusPlanet===i) showDetail(i);
+    }
+  });
+});
+
+// Scroll-to-zoom — new feature so close-in inner planets and the far-out
+// outer planets can both be inspected comfortably in the same view.
+oc.addEventListener('wheel',(e)=>{
+  e.preventDefault();
+  zoom=Math.min(2.2,Math.max(0.5,zoom-e.deltaY*0.001));
+},{passive:false});
+
+function toggleTrails(){
+  showTrails=!showTrails;
+  document.getElementById('trail-btn').textContent='☄ Trails: '+(showTrails?'On':'Off');
+  if(!showTrails) trailPts=PLANETS.map(()=>[]);
+}
+function resetFocus(){
+  focusPlanet=-1;
+  zoom=1;
+  document.getElementById('detail-panel').style.display='none';
+  document.querySelectorAll('.planet-card').forEach(c=>c.classList.remove('sel'));
+}
+
+function togglePause(){
+  paused=!paused;
+  document.getElementById('pause-btn').textContent=paused?'▶ Play':'⏸ Pause';
+}
+function setSpeed(s){
+  speed=s;
+  document.getElementById('spd-label').textContent=s+'×';
+  document.querySelectorAll('.spd').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+/* ════════════════════════════════════════
+   PLANET CARDS
+════════════════════════════════════════ */
+const grid=document.getElementById('planet-grid');
+PLANETS.forEach((p,i)=>{
+  const div=document.createElement('div');
+  div.className='planet-card';div.id='pc-'+i;
+  div.innerHTML=`
+    <div class="pc-icon" style="background:${p.color}22;border:2px solid ${p.color}55;display:flex;align-items:center;justify-content:center;">
+      <div style="width:24px;height:24px;border-radius:50%;background:${p.color}"></div>
+    </div>
+    <div class="pc-name">${p.name}</div>
+    <div class="pc-type">${p.type}</div>
+    <div class="pc-stat"><span>Distance from Sun</span><span>${p.distAU} AU</span></div>
+    <div class="pc-stat"><span>Diameter</span><span>${p.diamKm.toLocaleString()} km</span></div>
+    <div class="pc-stat"><span>Moons</span><span>${p.moons}</span></div>
+    <div class="pc-stat"><span>Orbital period</span><span>${p.orbitPeriod} yr</span></div>
+  `;
+  div.onclick=()=>{showDetail(i);focusPlanet=i;};
+  grid.appendChild(div);
+});
+
+function showDetail(i){
+  const p=PLANETS[i];
+  document.querySelectorAll('.planet-card').forEach((c,j)=>c.classList.toggle('sel',j===i));
+  const dp=document.getElementById('detail-panel');
+  dp.style.display='block';
+  dp.innerHTML=`
+    <div class="dp-header">
+      <div class="dp-circle" style="background:${p.color}33;border:2px solid ${p.color};display:flex;align-items:center;justify-content:center;">
+        <div style="width:40px;height:40px;border-radius:50%;background:${p.color}"></div>
+      </div>
+      <div>
+        <div class="dp-title">${p.name}</div>
+        <div class="dp-sub">${p.type} &nbsp;·&nbsp; ${p.distAU} AU from Sun</div>
+      </div>
+    </div>
+    <div class="dp-body">
+      <div class="dp-metric"><div class="dp-metric-label">Diameter</div><div class="dp-metric-val">${p.diamKm.toLocaleString()}</div><div class="dp-metric-unit">kilometres</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Mass</div><div class="dp-metric-val">${p.massBg}</div><div class="dp-metric-unit">× 10<sup style="font-size:1.1em">24</sup> kg</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Moons</div><div class="dp-metric-val">${p.moons}</div><div class="dp-metric-unit">natural satellites</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Surface gravity</div><div class="dp-metric-val">${p.gravMSq}</div><div class="dp-metric-unit">m/s²  (Earth = 9.8)</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Mean temperature</div><div class="dp-metric-val">${p.tempC}°C</div><div class="dp-metric-unit">surface avg</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Orbital speed</div><div class="dp-metric-val">${p.orbSpeed}</div><div class="dp-metric-unit">km/s</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Orbital period</div><div class="dp-metric-val">${p.orbitPeriod}</div><div class="dp-metric-unit">Earth years</div></div>
+      <div class="dp-metric"><div class="dp-metric-label">Distance from Sun</div><div class="dp-metric-val">${(p.distAU*149.6).toFixed(0)}</div><div class="dp-metric-unit">million km  (${p.distAU} AU)</div></div>
+    </div>
+    <div class="dp-desc">${p.desc}</div>
+  `;
+  dp.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ════════════════════════════════════════
+   SIZE SCALE CANVAS
+════════════════════════════════════════ */
+const sc=document.getElementById('scale-canvas');
+const sctx=sc.getContext('2d');
+function drawScale(){
+  const W=sc.parentElement.clientWidth;
+  sc.width=W;
+  const earthDiam=12756;
+  const maxDiam=PLANETS.reduce((m,p)=>Math.max(m,p.diamKm),0);
+  const maxR=70;
+  const padding=24;
+  let totalW=padding;
+  const rArr=PLANETS.map(p=>{
+    const r=Math.max(3,(p.diamKm/maxDiam)*maxR);
+    return r;
+  });
+  const gap=12;
+  const totalNeeded=rArr.reduce((s,r)=>s+r*2+gap,0)+padding*2;
+  const sf=Math.min(1,W/totalNeeded);
+  const H=Math.max(160,(maxR*2+60)*sf+40);
+  sc.height=H;
+  sctx.clearRect(0,0,W,H);
+  const baseline=H-30;
+  let cx=padding;
+  PLANETS.forEach((p,i)=>{
+    const r=rArr[i]*sf;
+    cx+=r;
+    const cy=baseline-r;
+    // glow
+    const g=sctx.createRadialGradient(cx,cy,0,cx,cy,r*1.5);
+    g.addColorStop(0,p.glow+'88');g.addColorStop(1,p.glow+'00');
+    sctx.beginPath();sctx.arc(cx,cy,r*1.5,0,Math.PI*2);
+    sctx.fillStyle=g;sctx.fill();
+    // planet
+    sctx.beginPath();sctx.arc(cx,cy,r,0,Math.PI*2);
+    sctx.fillStyle=p.color;sctx.fill();
+    // Saturn rings
+    if(p.name==='Saturn'){
+      sctx.save();sctx.translate(cx,cy);sctx.scale(1,.25);
+      sctx.beginPath();sctx.arc(0,0,r*2,0,Math.PI*2);
+      sctx.strokeStyle='rgba(232,212,154,.55)';sctx.lineWidth=r*.6;sctx.stroke();
+      sctx.restore();
+    }
+    // label
+    sctx.fillStyle='rgba(200,220,255,.7)';
+    sctx.font=`${Math.max(11,13*sf)}px 'Space Grotesk',sans-serif`;
+    sctx.textAlign='center';
+    sctx.fillText(p.name,cx,baseline+14);
+    // diameter label inside large planets
+    if(r>28){
+      sctx.fillStyle='rgba(255,255,255,.55)';
+      sctx.font=`${Math.max(9,11*sf)}px 'Space Mono',monospace`;
+      sctx.fillText((p.diamKm/1000).toFixed(0)+'k km',cx,cy+3);
+    }
+    cx+=r+gap*sf;
+  });
+}
+drawScale();window.addEventListener('resize',drawScale);
+
+/* ════════════════════════════════════════
+   UNIT CONVERTERS
+════════════════════════════════════════ */
+function convLY(){
+  const v=parseFloat(document.getElementById('ly-in').value);
+  const out=document.getElementById('ly-out');
+  if(isNaN(v)){out.innerHTML='Enter light-years above';return;}
+  const km=v*9.461e12;
+  const au=v*63241.1;
+  out.innerHTML=`<strong>${km.toExponential(3)} km</strong><br>${au.toFixed(1)} AU<br>${(v*3.26156).toFixed(4)} parsecs`;
+}
+function convAU(){
+  const v=parseFloat(document.getElementById('au-in').value);
+  const out=document.getElementById('au-out');
+  if(isNaN(v)){out.innerHTML='Enter AU above';return;}
+  const km=v*149597870.7;
+  const ly=v/63241.1;
+  out.innerHTML=`<strong>${km.toLocaleString()} km</strong><br>${(v*149.6).toFixed(1)} million km<br>${ly.toExponential(3)} light-years`;
+}
+function convDays(){
+  const v=parseFloat(document.getElementById('day-in').value);
+  const out=document.getElementById('day-out');
+  if(isNaN(v)){out.innerHTML='Enter days above';return;}
+  const yrs=v/365.25;
+  const hrs=v*24;
+  out.innerHTML=`<strong>${yrs.toFixed(4)} Earth years</strong><br>${hrs.toLocaleString()} hours<br>${(v*24*60).toLocaleString()} minutes`;
+}
+function convKMS(){
+  const v=parseFloat(document.getElementById('kms-in').value);
+  const out=document.getElementById('kms-out');
+  if(isNaN(v)){out.innerHTML='Enter km/s above';return;}
+  const mph=v*2236.94;
+  const kmh=v*3600;
+  const c=(v/299792.458*100).toFixed(8);
+  out.innerHTML=`<strong>${mph.toLocaleString()} mph</strong><br>${kmh.toLocaleString()} km/h<br>${c}% speed of light`;
+}
+
+/* ════════════════════════════════════════
+   MOON LEADERBOARD  (array sorting)
+════════════════════════════════════════ */
+function renderMoons(mode){
+  document.querySelectorAll('#sort-desc,#sort-asc,#sort-name').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sort-'+mode).classList.add('active');
+  // slice() copies the array so the original PLANETS order is never disturbed
+  let list=PLANETS.slice();
+  if(mode==='desc') list.sort((a,b)=>b.moons-a.moons);
+  else if(mode==='asc') list.sort((a,b)=>a.moons-b.moons);
+  else list.sort((a,b)=>a.name.localeCompare(b.name));
+  const ol=document.getElementById('moon-list');
+  ol.innerHTML=list.map(p=>`<li><span class="ml-name">${p.name}</span><span class="ml-count">${p.moons} moon${p.moons===1?'':'s'}</span></li>`).join('');
+}
+renderMoons('desc');
+
+/* ════════════════════════════════════════
+   TRAVEL TIME CALCULATOR
+════════════════════════════════════════ */
+const travelSel=document.getElementById('travel-planet');
+travelSel.innerHTML=PLANETS.map((p,i)=>`<option value="${i}">${p.name} — ${p.distAU} AU</option>`).join('');
+function calcTravel(){
+  const p=PLANETS[parseInt(travelSel.value)];
+  const speedKmS=parseFloat(document.getElementById('travel-speed').value);
+  const distKm=p.distAU*149597870.7;
+  const seconds=distKm/speedKmS;
+  const days=seconds/86400;
+  const years=days/365.25;
+  const out=document.getElementById('travel-out');
+  out.innerHTML=`At this speed, reaching <strong>${p.name}</strong> (${(distKm).toLocaleString(undefined,{maximumFractionDigits:0})} km) would take<br><strong>${years>=1?years.toFixed(2)+' years':days.toFixed(1)+' days'}</strong> (${days.toLocaleString(undefined,{maximumFractionDigits:0})} days total).`;
+}
+travelSel.addEventListener('change',calcTravel);
+document.getElementById('travel-speed').addEventListener('change',calcTravel);
+calcTravel();
+
+/* ════════════════════════════════════════
+   RANDOM SPACE FACT GENERATOR
+════════════════════════════════════════ */
+const FACTS=[
+  'A day on Venus is longer than its year — it takes 243 Earth days to rotate once, but only 225 to orbit the Sun.',
+  'Neutron stars can spin up to 600 times per second.',
+  'There are more trees on Earth than stars in the Milky Way — but more stars in the observable universe than grains of sand on every beach on Earth.',
+  'The footprints left on the Moon by Apollo astronauts will likely stay there for millions of years since there is no wind or water to erode them.',
+  'One million Earths could fit inside the Sun.',
+  'Space is completely silent because sound needs a medium like air or water to travel through.',
+  'The largest known star, UY Scuti, is so big that it would take a jet plane around 1,100 years to fly around it once.',
+  'A full NASA spacesuit costs around $12 million, most of which is the backpack and control module.',
+  'Jupiter\'s moon Europa may have twice as much water as all of Earth\'s oceans combined, hidden under an icy crust.',
+  'It would take a commercial airplane over 800 years to reach the Sun at typical cruising speed.',
+  'The International Space Station travels at roughly 28,000 km/h, orbiting Earth about every 90 minutes.',
+  'Saturn\'s moon Titan has lakes and rivers, but they are made of liquid methane and ethane, not water.'
+];
+let lastFact=-1;
+function newFact(){
+  let i;
+  do{ i=Math.floor(Math.random()*FACTS.length); }while(i===lastFact && FACTS.length>1);
+  lastFact=i;
+  document.getElementById('fact-box').textContent=FACTS[i];
+}
+
+/* ════════════════════════════════════════
+   SPACE QUIZ
+════════════════════════════════════════ */
+const QS=[
+  {q:'Which planet has the most moons?',opts:['Jupiter','Saturn','Uranus','Neptune'],a:1},
+  {q:'What is 1 Astronomical Unit (AU)?',opts:['Distance Earth–Moon','Distance Earth–Sun','Distance Earth–Mars','Distance Sun–Jupiter'],a:1},
+  {q:'Which planet is hottest despite not being closest to the Sun?',opts:['Mercury','Mars','Venus','Jupiter'],a:2},
+  {q:'How long does light from the Sun take to reach Earth?',opts:['8 seconds','8 minutes','8 hours','8 days'],a:1},
+  {q:'What causes Saturn\'s rings?',opts:['Asteroid belts','Ice and rock particles','Frozen gas','Captured moons only'],a:1},
+  {q:'Which is the largest planet in our Solar System?',opts:['Saturn','Neptune','Uranus','Jupiter'],a:3},
+  {q:'Olympus Mons, the tallest volcano in the Solar System, is on which planet?',opts:['Earth','Venus','Mars','Mercury'],a:2},
+  {q:'What is the approximate diameter of Earth?',opts:['4,879 km','6,792 km','12,756 km','49,528 km'],a:2},
+  {q:'Which planet rotates on its side (axial tilt ~98°)?',opts:['Neptune','Uranus','Saturn','Venus'],a:1},
+  {q:'Approximately how far is Neptune from the Sun in AU?',opts:['5 AU','10 AU','20 AU','30 AU'],a:3},
+];
+let qi=0,qscore=0,qans=false;
+function loadQ(){
+  if(qi>=QS.length){
+    document.getElementById('quiz-q').textContent='Quiz complete!';
+    document.getElementById('quiz-opts').innerHTML='';
+    document.getElementById('quiz-score').textContent=`Final score: ${qscore} / ${QS.length}  ${qscore>=8?'🚀 Outstanding!':qscore>=6?'⭐ Great work!':'📚 Keep exploring!'}`;
+    document.getElementById('quiz-next').style.display='none';
+    document.getElementById('quiz-prog').textContent='Done';
+    return;
+  }
+  const q=QS[qi];qans=false;
+  document.getElementById('quiz-prog').textContent=`Question ${qi+1} of ${QS.length}`;
+  document.getElementById('quiz-q').textContent=q.q;
+  document.getElementById('quiz-fb').textContent='';
+  document.getElementById('quiz-score').textContent='';
+  document.getElementById('quiz-next').style.display='none';
+  const opts=document.getElementById('quiz-opts');
+  opts.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='qo';b.textContent=o;
+    b.onclick=()=>{
+      if(qans)return;qans=true;
+      const correct=q.a;
+      if(i===correct){b.classList.add('ok');document.getElementById('quiz-fb').textContent='✓ Correct!';qscore++;}
+      else{b.classList.add('no');opts.querySelectorAll('.qo')[correct].classList.add('ok');document.getElementById('quiz-fb').textContent='✗ Incorrect.';}
+      opts.querySelectorAll('.qo').forEach(x=>x.disabled=true);
+      document.getElementById('quiz-next').style.display='inline-block';
+    };
+    opts.appendChild(b);
+  });
+}
+function nextQ(){qi++;loadQ();}
+loadQ();
+</script>
+</body>
+</html>
